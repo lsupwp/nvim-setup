@@ -34,4 +34,23 @@ return {
       vim.keymap.set("n", "<C-l>", "<C-w>l", { desc = "Focus code panel" })
     end,
   },
+  -- Material Design icons (Nerd Font v3) for the file tree.
+  -- nvim-material-icon-v3 is a fork of nvim-web-devicons that maps the
+  -- nf-md-* codepoints correctly for Nerd Font v3; override web-devicons so
+  -- nvim-tree (and anything else using it) picks up the Material icons.
+  {
+    "nvim-tree/nvim-web-devicons",
+    dependencies = {
+      "Allianaab2m/nvim-material-icon-v3",
+    },
+    config = function()
+      local ok, material = pcall(require, "nvim-material-icon")
+      if not ok then
+        return
+      end
+      require("nvim-web-devicons").setup({
+        override = material.get_icons(),
+      })
+    end,
+  },
 }

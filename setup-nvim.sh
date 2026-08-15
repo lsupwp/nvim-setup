@@ -12,10 +12,11 @@
 # It will:
 #   1. Install system dependencies (neovim, git, curl, node, python3, ...)
 #      using the distro package manager.
-#   2. Back up an existing config to <target>.bak.<timestamp>.
-#   3. Copy this config into place.
-#   4. Install pynvim + the `neovim` npm package (for LSP providers).
-#   5. Run headless Neovim to install all plugins and language servers.
+#   2. Install the JetBrains Mono Nerd Font (needed for the file-tree icons).
+#   3. Back up an existing config to <target>.bak.<timestamp>.
+#   4. Copy this config into place.
+#   5. Install pynvim + the `neovim` npm package (for LSP providers).
+#   6. Run headless Neovim to install all plugins and language servers.
 #
 # Options:
 #   ./setup-nvim.sh --skip-deps       # skip system package installation
@@ -77,10 +78,44 @@ install_deps() {
     echo "!! No supported package manager found." >&2
     echo "   Install neovim, git, curl, nodejs and python3 manually, then re-run with --skip-deps" >&2
   fi
+
+  install_font
 }
 
 # ------------------------------------------------------------
-# 2. Back up existing config and copy the new one
+# 1b. JetBrains Mono Nerd Font (v3) — needed for the file-tree icons
+# ------------------------------------------------------------
+install_font() {
+  # On Windows Git Bash / MSYS the font must be installed per-user (see
+  # setup-nvim.bat); ~/.local/share/fonts is not picked up there.
+  if [[ -n "${LOCALAPPDATA:-}" && "$(uname -s)" =~ MINGW|MSYS|CYGWIN ]]; then
+    echo "==> Skipping font install on Windows Git Bash - run setup-nvim.bat instead"
+    return
+  fi
+  echo "==> Installing JetBrains Mono Nerd Font"
+  if fc-list 2>/dev/null | grep -qi "jetbrainsmono.*nerd"; then
+    echo "==> JetBrains Mono Nerd Font already installed, skipping"
+    return
+  fi
+  curl -fL -o /tmp/JetBrainsMono.tar.xz \
+    https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz
+  tar -xf /tmp/JetBrainsMono.tar.xz -C /tmp
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    FONT_DIR="$HOME/Library/Fonts"
+  else
+    FONT_DIR="$HOME/.local/share/fonts"
+  fi
+  mkdir -p "$FONT_DIR"
+  cp /tmp/JetBrainsMono*.ttf "$FONT_DIR/"
+  if have fc-cache; then
+    fc-cache -f "$FONT_DIR"
+  fi
+  rm -f /tmp/JetBrainsMono.tar.xz /tmp/JetBrainsMono*.ttf
+  echo "==> Font installed to $FONT_DIR - restart your terminal so Neovim picks it up"
+}
+
+# ------------------------------------------------------------
+# 3. Back up existing config and copy the new one
 # ------------------------------------------------------------
 copy_config() {
   if [[ "$REPO_DIR" == "$NVIM_DIR" ]]; then
@@ -98,7 +133,7 @@ copy_config() {
 }
 
 # ------------------------------------------------------------
-# 3. LSP providers (needed by some plugins / remote plugins)
+# 4. LSP providers (needed by some plugins / remote plugins)
 # ------------------------------------------------------------
 install_providers() {
   if have python3; then
@@ -112,7 +147,7 @@ install_providers() {
 }
 
 # ------------------------------------------------------------
-# 4. Install plugins + language servers via headless Neovim
+# 5. Install plugins + language servers via headless Neovim
 # ------------------------------------------------------------
 install_nvim_packages() {
   if ! have nvim; then

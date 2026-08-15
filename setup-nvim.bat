@@ -8,10 +8,11 @@ REM   setup-nvim.bat
 REM
 REM It will:
 REM   1. Install Neovim, Git and Node.js via winget (if missing).
-REM   2. Back up an existing config to %LOCALAPPDATA%\nvim.bak.<timestamp>.
-REM   3. Copy the config into %LOCALAPPDATA%\nvim.
-REM   4. Install pynvim + the `neovim` npm package.
-REM   5. Run headless Neovim to install plugins + language servers.
+REM   2. Install the JetBrains Mono Nerd Font (needed for the file-tree icons).
+REM   3. Back up an existing config to %LOCALAPPDATA%\nvim.bak.<timestamp>.
+REM   4. Copy the config into %LOCALAPPDATA%\nvim.
+REM   5. Install pynvim + the `neovim` npm package.
+REM   6. Run headless Neovim to install plugins + language servers.
 REM
 REM Options:
 REM   setup-nvim.bat --skip-deps       skip winget installs
@@ -64,6 +65,37 @@ echo == Installing Neovim, Git and Node.js via winget
 winget install -e --id Neovim.Neovim --accept-package-agreements --accept-source-agreements
 winget install -e --id Git.Git --accept-package-agreements --accept-source-agreements
 winget install -e --id OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements
+
+REM ------------------------------------------------------------
+REM 1b. JetBrains Mono Nerd Font (needed for the file-tree icons)
+REM     Installed per-user (no admin rights needed): fonts go into
+REM     %LOCALAPPDATA%\Microsoft\Windows\Fonts and are registered in HKCU.
+REM ------------------------------------------------------------
+where curl >nul 2>nul
+if errorlevel 1 (
+    echo !! curl not found - skipping font install
+    goto install_deps_done
+)
+where tar >nul 2>nul
+if errorlevel 1 (
+    echo !! tar not found - skipping font install
+    goto install_deps_done
+)
+reg query "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Fonts" | findstr /i "JetBrainsMono" >nul 2>nul
+if not errorlevel 1 (
+    echo == JetBrains Mono Nerd Font already installed, skipping
+    goto install_deps_done
+)
+echo == Downloading JetBrains Mono Nerd Font
+curl -L -o "%TEMP%\JetBrainsMono.tar.xz" https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz
+if exist "%TEMP%\JetBrainsMono" rmdir /S /Q "%TEMP%\JetBrainsMono"
+mkdir "%TEMP%\JetBrainsMono"
+tar -xf "%TEMP%\JetBrainsMono.tar.xz" -C "%TEMP%\JetBrainsMono"
+echo == Installing font for the current user
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$fontDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'; New-Item -ItemType Directory -Force -Path $fontDir | Out-Null; New-Item -Path 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts' -Force | Out-Null; Get-ChildItem (Join-Path $env:TEMP 'JetBrainsMono') -Filter '*.ttf' | ForEach-Object { $dest = Join-Path $fontDir $_.Name; Copy-Item $_.FullName -Destination $dest -Force; New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts' -Name $_.BaseName -PropertyType String -Value $dest -Force | Out-Null }"
+del "%TEMP%\JetBrainsMono.tar.xz"
+rmdir /S /Q "%TEMP%\JetBrainsMono"
+echo == Font installed - restart your terminal so Neovim picks it up
 :install_deps_done
 
 REM ------------------------------------------------------------
