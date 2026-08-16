@@ -22,6 +22,8 @@ return {
         },
         git = {
           enable = true,
+          -- Show files ignored by .gitignore (e.g. .env) in the tree
+          ignore = false,
         },
       })
 
