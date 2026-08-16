@@ -9,7 +9,7 @@ vim.opt.shiftwidth = 4
 vim.opt.expandtab = true
 vim.opt.termguicolors = true
 vim.opt.signcolumn = "yes"
-vim.opt.mouse = "a"
+vim.opt.mouse = "" -- disable mouse
 vim.opt.swapfile = false
 
 -- [[ Clipboard: OSC52 ]]
